@@ -162,8 +162,9 @@ git push --follow-tags
 Pushing a `v*` tag runs the release workflow: it typechecks, runs the unit
 tests, packages the `.vsix`, publishes it to Open VSX, and attaches it to a
 GitHub release. The integration suite is not part of the workflow (see above),
-so run it locally before tagging. The workflow needs an Open VSX access token
-in the `OVSX_PAT` repository secret.
+so run it locally before tagging. Publishing uses Open VSX trusted publishing
+(GitHub OIDC), so no access token secret is needed; this repository's release
+workflow must be registered as a trusted publisher for the `kugland` namespace.
 
 ## License
 
