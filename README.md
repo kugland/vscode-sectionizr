@@ -1,8 +1,19 @@
 # Sectionizr
 
+[![Open VSX Version](https://img.shields.io/open-vsx/v/kugland/sectionizr)][openvsx]
+
 Inserts comment section banners into source files. This is a port of
 [kugland/sectionizr](https://github.com/kugland/sectionizr), a plugin for
 Sublime Text, to VS Code.
+
+## Installation
+
+The extension is published on [Open VSX][openvsx], so editors that use it
+(VSCodium, Gitpod, Eclipse Theia, …) can install it from their extensions view.
+
+For Microsoft's VS Code, download the `.vsix` from the [latest release][releases]
+and run `code --install-extension sectionizr-<version>.vsix`, or use
+*Extensions: Install from VSIX…* in the command palette.
 
 ## Examples
 
@@ -144,3 +155,6 @@ visible just past the banner's right edge instead of sitting on top of it.
 ## License
 
 MIT, © 2015 André von Kugland.
+
+[openvsx]: https://open-vsx.org/extension/kugland/sectionizr
+[releases]: https://github.com/kugland/vscode-sectionizr/releases/latest
