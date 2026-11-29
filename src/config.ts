@@ -1,4 +1,5 @@
 import type { CommentFormat } from "./format";
+import { displayWidth } from "./width";
 
 const HASH: CommentFormat = { prefix: "#", fill: "#", suffix: "#" };
 const SLASH: CommentFormat = { prefix: "//", fill: "/", suffix: "//" };
@@ -79,8 +80,17 @@ function hasControlCharacters(str: string): boolean {
 }
 
 /**
- * A format is usable only if all three tokens are strings, `fill` is exactly
- * one character, and none of the three tokens contain control characters
+ * The padding math assumes `fill.repeat(n)` is exactly `n` columns wide. That
+ * rules out wide characters (2 columns each) and combining marks (repeats
+ * fuse into a single grapheme cluster).
+ */
+function isNarrowFill(fill: string): boolean {
+  return fill.length === 1 && displayWidth(fill) === 1 && !/\p{M}/u.test(fill);
+}
+
+/**
+ * A format is usable only if all three tokens are strings, `fill` is a single
+ * narrow character, and none of the three tokens contain control characters
  * (C0: 0-31, DEL: 127, C1: 128-159). Control characters break the banner structure:
  * a newline in any token injects literal line breaks into what must be a
  * single line. Every padding calculation also assumes `fill.repeat(n)` has
@@ -95,7 +105,7 @@ export function isValidFormat(value: unknown): value is CommentFormat {
     typeof prefix === "string" &&
     typeof suffix === "string" &&
     typeof fill === "string" &&
-    fill.length === 1 &&
+    isNarrowFill(fill) &&
     !hasControlCharacters(prefix) &&
     !hasControlCharacters(fill) &&
     !hasControlCharacters(suffix)

@@ -129,12 +129,17 @@ describe("isValidFormat", () => {
     );
   });
 
-  it("accepts fullwidth fills despite display-width limitations (out of scope)", () => {
-    // Fullwidth characters like '中' have .length === 1 but occupy 2 display columns.
-    // Display-width awareness is deliberately deferred; rejecting fullwidth fills while
-    // still mis-centering fullwidth titles would be an inconsistent half-measure.
-    // A fullwidth fill yields a too-wide banner, not a structurally broken one.
-    expect(isValidFormat({ prefix: "#", fill: "中", suffix: "#" })).toBe(true);
+  it("rejects a fill that is one code unit but two columns wide", () => {
+    // Padding to an odd margin needs a fill exactly one column wide.
+    expect(isValidFormat({ prefix: "#", fill: "中", suffix: "#" })).toBe(false);
+    expect(isValidFormat({ prefix: "#", fill: "＝", suffix: "#" })).toBe(false);
+  });
+
+  it("rejects a lone combining mark as the fill", () => {
+    // Repeated marks fuse into one grapheme cluster, so n of them are not n columns.
+    expect(isValidFormat({ prefix: "#", fill: "\u0301", suffix: "#" })).toBe(
+      false,
+    );
   });
 
   it("respects the malformed override fallback in resolveFormat", () => {

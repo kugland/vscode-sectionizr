@@ -80,8 +80,9 @@ as one undo step — a single `ctrl+z` removes everything the command inserted.
 | `sectionizr.blankLines`      | boolean | `true`  | Surround the inserted banner with blank lines.                  |
 
 `sectionizr.formats` overrides or adds languages. Each entry needs a
-`prefix`, a `fill` (exactly one character), and a `suffix`; none of the three
-may contain control characters. A malformed override is ignored for that
+`prefix`, a `fill` (exactly one narrow character, so not a CJK character,
+emoji, or combining mark), and a `suffix`; none of the three may contain
+control characters. A malformed override is ignored for that
 language, falling back to the built-in format rather than breaking the
 command.
 
@@ -137,10 +138,13 @@ visible just past the banner's right edge instead of sitting on top of it.
 - **An empty line collapses to a single divider line**, not the full banner
   shape with a blank title row that the original still produced even when
   the selection was empty.
-- **Full-width (CJK) characters are not accounted for in the centering
-  math.** Centering counts UTF-16 code units, not display columns, so a
-  title containing CJK characters will be visibly off-center. This is a
-  known limitation, not a bug to be filed against this specific behavior.
+- **Centering counts display columns, not characters.** Wide CJK
+  characters and emoji count as two columns, and combining marks (accents,
+  Vietnamese tone marks, Hebrew points, …) count as part of their base
+  character, so titles in any script stay centered. Width follows the same
+  rule VS Code uses for its own column positions. Whether a CJK glyph
+  lines up exactly with the ruler depends on the font; that part is outside
+  the extension's control.
 
 ## Development
 

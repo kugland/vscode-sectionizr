@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CommentFormat } from "../src/format";
 import { buildTitle, center, render } from "../src/format";
+import { displayWidth } from "../src/width";
 
 describe("center", () => {
   it("matches CPython str.center padding bias", () => {
@@ -27,6 +28,21 @@ describe("center", () => {
 
   it("pads an empty string to the full width", () => {
     expect(center("", 4, "#")).toBe("####");
+  });
+
+  it("measures wide characters by display width, not code units", () => {
+    // "漢字" is 4 columns wide, so it pads like "abcd" does.
+    expect(center("漢字", 10, ".")).toBe("...漢字...");
+    expect(center("漢字", 11, ".")).toBe("....漢字...");
+  });
+
+  it("does not count non-spacing marks as columns", () => {
+    // "Cafe\u0301" is 5 code units but 4 columns, so it pads like "abcd".
+    expect(center("Cafe\u0301", 10, ".")).toBe("...Cafe\u0301...");
+  });
+
+  it("returns wide text unchanged when its display width does not fit", () => {
+    expect(center("漢字漢字", 6, ".")).toBe("漢字漢字");
   });
 });
 
@@ -138,6 +154,33 @@ describe("render", () => {
     const title = "x".repeat(200);
     const lines = render({ ...base, title, level: 0, uppercaseLevel0: false });
     expect(lines[1]).toBe("#" + title + "#");
+  });
+
+  it("keeps every line at the same display width for wide and combining titles", () => {
+    const titles = [
+      "データベース",
+      "DB 漢字 helpers",
+      "한국어 섹션",
+      "Cafe\u0301 Re\u0301sume\u0301",
+      "Tie\u0302\u0301ng Vie\u0323\u0302t",
+      "🚀 Launch 👨‍👩‍👧",
+    ];
+    for (const format of [HASH, SLASH, BLOCK, HTML]) {
+      for (const title of titles) {
+        for (const level of [0, 1] as const) {
+          const lines = render({ ...base, format, title, level });
+          for (const line of lines) {
+            expect(displayWidth(line), `${title} / ${format.prefix} / ${level}`).toBe(79);
+          }
+        }
+      }
+    }
+  });
+
+  it("measures prefix and suffix by display width", () => {
+    const wide: CommentFormat = { prefix: "＃", fill: "#", suffix: "＃" };
+    const lines = render({ ...base, format: wide, title: "x", level: 1 });
+    expect(displayWidth(lines[0])).toBe(79);
   });
 
   it("clamps the center width at zero for degenerate widths", () => {

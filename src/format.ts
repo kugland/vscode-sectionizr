@@ -1,3 +1,5 @@
+import { displayWidth } from "./width";
+
 /**
  * Pads `text` to `width` using CPython's `str.center` algorithm.
  *
@@ -7,11 +9,15 @@
  * exactly is what makes output match the original Sublime Text plugin
  * column-for-column.
  *
- * `fill` must be exactly one character. As in Python, text that does not fit
- * is returned unchanged rather than truncated.
+ * Widths are display columns (see `displayWidth`), so wide CJK characters
+ * count as 2 and non-spacing marks as 0. For narrow text this is identical to
+ * Python's code-point count.
+ *
+ * `fill` must be exactly one column wide. As in Python, text that does not
+ * fit is returned unchanged rather than truncated.
  */
 export function center(text: string, width: number, fill: string): string {
-  const margin = width - text.length;
+  const margin = width - displayWidth(text);
   if (margin <= 0) {
     return text;
   }
@@ -30,7 +36,7 @@ export function buildTitle(lines: string[]): string {
     .join(" ");
 }
 
-/** Comment tokens for one language. `fill` must be exactly one character. */
+/** Comment tokens for one language. `fill` must be exactly one column wide. */
 export interface CommentFormat {
   prefix: string;
   fill: string;
@@ -61,7 +67,7 @@ export function render(opts: RenderOptions): string[] {
 
   const centerWidth = Math.max(
     0,
-    width - prefix.length - suffix.length - indentWidth - 1,
+    width - displayWidth(prefix) - displayWidth(suffix) - indentWidth - 1,
   );
   const rule = prefix + fill.repeat(centerWidth) + suffix;
 

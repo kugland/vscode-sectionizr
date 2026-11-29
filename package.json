@@ -52,7 +52,7 @@
           "type": "object",
           "default": {},
           "scope": "language-overridable",
-          "markdownDescription": "Comment tokens per language id, merged over the built-in table. `fill` must be exactly one character.",
+          "markdownDescription": "Comment tokens per language id, merged over the built-in table. `fill` must be exactly one narrow (one-column) character.",
           "additionalProperties": {
             "type": "object",
             "required": [
@@ -69,7 +69,7 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 1,
-                "description": "Single character used to pad the banner."
+                "description": "Single narrow (one-column) character used to pad the banner."
               },
               "suffix": {
                 "type": "string",
