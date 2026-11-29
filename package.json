@@ -100,7 +100,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:integration": "npm run compile && npm run compile-tests && vscode-test",
-    "package": "vsce package"
+    "package": "vsce package",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "publish:ovsx": "ovsx publish"
   },
   "devDependencies": {
     "@types/mocha": "^10.0.6",
@@ -110,6 +112,7 @@
     "@vscode/test-electron": "^2.3.9",
     "@vscode/vsce": "^2.24.0",
     "esbuild": "0.27.2",
+    "ovsx": "^1.4.0",
     "typescript": "^5.4.0",
     "vitest": "^1.6.0"
   }

@@ -152,6 +152,19 @@ visible just past the banner's right edge instead of sitting on top of it.
   needs real focus semantics to coalesce edits into one undo step there. This
   is not a product bug; it's a property of the test environment.
 
+### Releasing
+
+```sh
+npm version patch        # or minor/major: bumps package.json, commits, tags
+git push --follow-tags
+```
+
+Pushing a `v*` tag runs the release workflow: it typechecks, runs the unit
+tests, packages the `.vsix`, publishes it to Open VSX, and attaches it to a
+GitHub release. The integration suite is not part of the workflow (see above),
+so run it locally before tagging. The workflow needs an Open VSX access token
+in the `OVSX_PAT` repository secret.
+
 ## License
 
 MIT, © 2015 André von Kugland.

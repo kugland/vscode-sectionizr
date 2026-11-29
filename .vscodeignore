@@ -18,3 +18,4 @@ vitest.config.ts
 nix/**
 flake.lock
 esbuild.json
+.github/**
