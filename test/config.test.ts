@@ -152,43 +152,59 @@ describe("isValidFormat", () => {
 });
 
 describe("resolveWidth", () => {
+  it("prefers an explicit sectionizr.width over rulers and wordWrapColumn", () => {
+    expect(resolveWidth(72, [100, 80], 120)).toBe(72);
+    expect(resolveWidth(100, [80], undefined)).toBe(100);
+  });
+
+  it("ignores a null, non-numeric, or non-positive explicit width", () => {
+    expect(resolveWidth(null, [90], undefined)).toBe(90);
+    expect(resolveWidth("72", [90], undefined)).toBe(90);
+    expect(resolveWidth(0, [], 100)).toBe(100);
+    expect(resolveWidth(-1, [], undefined)).toBe(DEFAULT_WIDTH);
+  });
+
+  it("truncates a fractional explicit width", () => {
+    expect(resolveWidth(72.9, [], undefined)).toBe(72);
+  });
+
   it("uses the smallest ruler", () => {
-    expect(resolveWidth([100, 80, 120], undefined)).toBe(80);
+    expect(resolveWidth(undefined, [100, 80, 120], undefined)).toBe(80);
   });
 
   it("accepts the { column, color } ruler form", () => {
     expect(
-      resolveWidth([{ column: 100, color: "#333" }, { column: 72 }], undefined),
+      resolveWidth(undefined, [{ column: 100, color: "#333" }, { column: 72 }], undefined),
     ).toBe(72);
   });
 
   it("accepts a mix of both ruler forms", () => {
-    expect(resolveWidth([100, { column: 72 }], undefined)).toBe(72);
+    expect(resolveWidth(undefined, [100, { column: 72 }], undefined)).toBe(72);
   });
 
   it("falls back to wordWrapColumn when no rulers are set", () => {
-    expect(resolveWidth([], 100)).toBe(100);
-    expect(resolveWidth(undefined, 100)).toBe(100);
+    expect(resolveWidth(undefined, [], 100)).toBe(100);
+    expect(resolveWidth(undefined, undefined, 100)).toBe(100);
   });
 
   it("falls back to 80 when neither is set", () => {
-    expect(resolveWidth([], undefined)).toBe(DEFAULT_WIDTH);
-    expect(resolveWidth(undefined, undefined)).toBe(80);
+    expect(resolveWidth(undefined, [], undefined)).toBe(DEFAULT_WIDTH);
+    expect(resolveWidth(undefined, undefined, undefined)).toBe(80);
   });
 
   it("ignores malformed ruler entries", () => {
     expect(
-      resolveWidth(["nonsense", null, { color: "#333" }, 90], undefined),
+      resolveWidth(undefined, ["nonsense", null, { color: "#333" }, 90], undefined),
     ).toBe(90);
-    expect(resolveWidth(["nonsense"], 100)).toBe(100);
+    expect(resolveWidth(undefined, ["nonsense"], 100)).toBe(100);
   });
 
   it("ignores non-positive values", () => {
-    expect(resolveWidth([0, -5, 90], undefined)).toBe(90);
-    expect(resolveWidth([], 0)).toBe(80);
+    expect(resolveWidth(undefined, [0, -5, 90], undefined)).toBe(90);
+    expect(resolveWidth(undefined, [], 0)).toBe(80);
   });
 
   it("ignores a non-array rulers value", () => {
-    expect(resolveWidth("nonsense", 100)).toBe(100);
+    expect(resolveWidth(undefined, "nonsense", 100)).toBe(100);
   });
 });

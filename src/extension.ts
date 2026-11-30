@@ -54,6 +54,7 @@ async function createSection(level: 0 | 1): Promise<void> {
   }
 
   const width = resolveWidth(
+    ownConfig.get("width"),
     editorConfig.get("rulers"),
     editorConfig.get("wordWrapColumn"),
   );

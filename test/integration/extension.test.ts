@@ -1,12 +1,32 @@
 import * as assert from "node:assert";
 import * as vscode from "vscode";
 
-async function openPythonDocument(content: string): Promise<vscode.TextEditor> {
+async function openDocument(
+  language: string,
+  content: string,
+): Promise<vscode.TextEditor> {
   const document = await vscode.workspace.openTextDocument({
-    language: "python",
+    language,
     content,
   });
   return vscode.window.showTextDocument(document);
+}
+
+function openPythonDocument(content: string): Promise<vscode.TextEditor> {
+  return openDocument("python", content);
+}
+
+/** Runs the command on line 0 and returns the banner line containing `title`. */
+async function bannerLineFor(
+  editor: vscode.TextEditor,
+  title: string,
+): Promise<string> {
+  editor.selection = new vscode.Selection(0, 0, 0, 0);
+  await vscode.commands.executeCommand("sectionizr.createSection1");
+  const lines = editor.document.getText().split("\n");
+  const bannerLine = lines.find((line) => line.includes(` ${title} `));
+  assert.ok(bannerLine, JSON.stringify(lines));
+  return bannerLine!;
 }
 
 describe("sectionizr", () => {
@@ -340,5 +360,62 @@ describe("sectionizr", () => {
         vscode.ConfigurationTarget.Global,
       );
     }
+  });
+  describe("sectionizr.width", () => {
+    const global = vscode.ConfigurationTarget.Global;
+
+    afterEach(async () => {
+      await vscode.workspace
+        .getConfiguration("sectionizr")
+        .update("width", undefined, global);
+      for (const languageId of ["python", "javascript"]) {
+        await vscode.workspace
+          .getConfiguration("sectionizr", { languageId })
+          .update("width", undefined, global, true);
+      }
+      await vscode.workspace
+        .getConfiguration("editor")
+        .update("rulers", [80], global);
+    });
+
+    it("takes precedence over editor.rulers", async () => {
+      await vscode.workspace
+        .getConfiguration("editor")
+        .update("rulers", [80], global);
+      await vscode.workspace
+        .getConfiguration("sectionizr")
+        .update("width", 61, global);
+
+      const editor = await openPythonDocument("my section\n");
+      assert.strictEqual((await bannerLineFor(editor, "my section")).length, 60);
+    });
+
+    it("can be set separately for each language", async () => {
+      await vscode.workspace
+        .getConfiguration("sectionizr")
+        .update("width", 101, global);
+      await vscode.workspace
+        .getConfiguration("sectionizr", { languageId: "python" })
+        .update("width", 61, global, true);
+
+      const python = await openPythonDocument("my section\n");
+      assert.strictEqual((await bannerLineFor(python, "my section")).length, 60);
+
+      // No override for JavaScript, so it gets the global value.
+      const javascript = await openDocument("javascript", "my section\n");
+      assert.strictEqual(
+        (await bannerLineFor(javascript, "my section")).length,
+        100,
+      );
+    });
+
+    it("falls back to editor.rulers when unset", async () => {
+      await vscode.workspace
+        .getConfiguration("editor")
+        .update("rulers", [73], global);
+
+      const editor = await openPythonDocument("my section\n");
+      assert.strictEqual((await bannerLineFor(editor, "my section")).length, 72);
+    });
   });
 });

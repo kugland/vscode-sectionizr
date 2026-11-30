@@ -78,6 +78,16 @@
             }
           }
         },
+        "sectionizr.width": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": null,
+          "minimum": 1,
+          "scope": "language-overridable",
+          "markdownDescription": "Target column for banners. When unset (`null`), the smallest `#editor.rulers#` entry is used, then `#editor.wordWrapColumn#`, then 80. Set it per language with e.g. `\"[python]\": { \"sectionizr.width\": 79 }`."
+        },
         "sectionizr.uppercaseLevel0": {
           "type": "boolean",
           "default": true,

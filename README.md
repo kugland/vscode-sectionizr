@@ -76,6 +76,7 @@ as one undo step — a single `ctrl+z` removes everything the command inserted.
 | Setting                      | Type    | Default | Description                                                     |
 | ---------------------------- | ------- | ------- | --------------------------------------------------------------- |
 | `sectionizr.formats`         | object  | `{}`    | Comment tokens per language id, merged over the built-in table. |
+| `sectionizr.width`           | integer | `null`  | Target column for banners; overrides rulers when set.           |
 | `sectionizr.uppercaseLevel0` | boolean | `true`  | Uppercase the title in level 0 banners.                         |
 | `sectionizr.blankLines`      | boolean | `true`  | Surround the inserted banner with blank lines.                  |
 
@@ -111,9 +112,19 @@ edit.
 
 Sectionizr picks a target column in this order:
 
-1. The smallest entry in `editor.rulers`.
-2. If there are no rulers, `editor.wordWrapColumn`.
-3. If neither is set, 80.
+1. `sectionizr.width`, if set.
+2. The smallest entry in `editor.rulers`.
+3. If there are no rulers, `editor.wordWrapColumn`.
+4. If none of these is set, 80.
+
+All Sectionizr settings and the editor settings above are read in the
+document's language scope, so you can set the width per language:
+
+```jsonc
+"sectionizr.width": 80,
+"[python]": { "sectionizr.width": 79 },
+"[markdown]": { "sectionizr.width": 72 }
+```
 
 Banners are rendered one column short of that target, by design — this is
 inherited from the original Sublime Text plugin, and it keeps the ruler

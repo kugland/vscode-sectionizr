@@ -144,11 +144,21 @@ function rulerColumn(entry: unknown): number | undefined {
 }
 
 /**
- * Banner width, resolved in the order: smallest `editor.rulers` entry, then
- * `editor.wordWrapColumn`, then 80. Ruler entries may be a bare number or a
- * `{ column, color }` object; both forms are accepted.
+ * Banner width, resolved in the order: `sectionizr.width`, then the smallest
+ * `editor.rulers` entry, then `editor.wordWrapColumn`, then 80. All three
+ * settings are read in the document's language scope, so each can be set
+ * per language. Ruler entries may be a bare number or a `{ column, color }`
+ * object; both forms are accepted.
  */
-export function resolveWidth(rulers: unknown, wordWrapColumn: unknown): number {
+export function resolveWidth(
+  explicitWidth: unknown,
+  rulers: unknown,
+  wordWrapColumn: unknown,
+): number {
+  if (typeof explicitWidth === "number" && Math.floor(explicitWidth) > 0) {
+    return Math.floor(explicitWidth);
+  }
+
   const columns = (Array.isArray(rulers) ? rulers : [])
     .map(rulerColumn)
     .filter((column): column is number => column !== undefined && column > 0);
