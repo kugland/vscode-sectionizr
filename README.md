@@ -155,6 +155,10 @@ visible just past the banner's right edge instead of sitting on top of it.
   window manager — including bare Xvfb with no WM running — because VS Code
   needs real focus semantics to coalesce edits into one undo step there. This
   is not a product bug; it's a property of the test environment.
+- By default the integration suite downloads VS Code. Set
+  `VSCODE_TEST_EXECUTABLE` to the path of a local VS Code Electron binary to
+  use that instead. Inside `nix develop` on Linux this is set to nixpkgs'
+  VS Code, so `check-integration` runs the suite against it.
 
 ### Releasing
 

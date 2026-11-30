@@ -1,10 +1,33 @@
-{
-  perSystem = {pkgs, ...}: {
+{inputs, ...}: {
+  perSystem = {
+    pkgs,
+    lib,
+    system,
+    ...
+  }: let
+    # VS Code is unfree; allow just that one package for the integration tests.
+    vscode =
+      (import inputs.nixpkgs {
+        inherit system;
+        config.allowUnfreePredicate = pkg: lib.getName pkg == "vscode";
+      }).vscode;
+
+    # The test runner needs the Electron binary, not the `code` CLI wrapper
+    # (which detaches and exits 0 immediately). Only the Linux layout is
+    # known here; elsewhere the tests fall back to a downloaded VS Code.
+    vscodeExecutable =
+      lib.optionalString (pkgs.stdenv.hostPlatform.isLinux && lib.meta.availableOn pkgs.stdenv.hostPlatform vscode)
+      "${vscode}/lib/vscode/code";
+  in {
     devshells.default = {
       packages = with pkgs; [
         nodejs
         typescript-language-server
       ];
+      env = lib.optional (vscodeExecutable != "") {
+        name = "VSCODE_TEST_EXECUTABLE";
+        value = vscodeExecutable;
+      };
       commands = [
         {
           help = "Install npm dependencies";
@@ -23,7 +46,7 @@
           command = "npm run test -- \"$@\"";
         }
         {
-          help = "Run the VS Code integration tests (downloads VS Code)";
+          help = "Run the VS Code integration tests (Nix VS Code on Linux, downloaded elsewhere)";
           name = "check-integration";
           command = "npm run test:integration";
         }
