@@ -387,7 +387,10 @@ describe("sectionizr", () => {
         .update("width", 61, global);
 
       const editor = await openPythonDocument("my section\n");
-      assert.strictEqual((await bannerLineFor(editor, "my section")).length, 60);
+      assert.strictEqual(
+        (await bannerLineFor(editor, "my section")).length,
+        60,
+      );
     });
 
     it("can be set separately for each language", async () => {
@@ -399,7 +402,10 @@ describe("sectionizr", () => {
         .update("width", 61, global, true);
 
       const python = await openPythonDocument("my section\n");
-      assert.strictEqual((await bannerLineFor(python, "my section")).length, 60);
+      assert.strictEqual(
+        (await bannerLineFor(python, "my section")).length,
+        60,
+      );
 
       // No override for JavaScript, so it gets the global value.
       const javascript = await openDocument("javascript", "my section\n");
@@ -415,19 +421,22 @@ describe("sectionizr", () => {
         .update("rulers", [73], global);
 
       const editor = await openPythonDocument("my section\n");
-      assert.strictEqual((await bannerLineFor(editor, "my section")).length, 72);
+      assert.strictEqual(
+        (await bannerLineFor(editor, "my section")).length,
+        72,
+      );
     });
   });
 
   describe("section folding and symbols", () => {
     const content = [
       "#".repeat(79),
-      "#" + " ".repeat(35) + "DATABASE" + " ".repeat(34) + "#",
+      `#${" ".repeat(35)}DATABASE${" ".repeat(34)}#`,
       "#".repeat(79),
       "",
       "import db",
       "",
-      "#".repeat(34) + " Queries " + "#".repeat(34),
+      `${"#".repeat(34)} Queries ${"#".repeat(34)}`,
       "def q(): pass",
       "",
     ].join("\n");

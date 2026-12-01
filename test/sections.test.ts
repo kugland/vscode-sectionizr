@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_FORMATS } from "../src/config";
-import { render, type CommentFormat } from "../src/format";
+import { type CommentFormat, render } from "../src/format";
 import { findSections, nestSections, type Section } from "../src/sections";
 
 const PY = DEFAULT_FORMATS.python;
@@ -160,7 +160,7 @@ describe("findSections", () => {
   });
 
   it("tolerates trailing whitespace on banner lines", () => {
-    const lines = banner("Spaced", 1).map((line) => line + "  ");
+    const lines = banner("Spaced", 1).map((line) => `${line}  `);
     expect(findSections([...lines, "x"], PY, 4)).toHaveLength(1);
   });
 

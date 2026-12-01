@@ -174,7 +174,11 @@ describe("resolveWidth", () => {
 
   it("accepts the { column, color } ruler form", () => {
     expect(
-      resolveWidth(undefined, [{ column: 100, color: "#333" }, { column: 72 }], undefined),
+      resolveWidth(
+        undefined,
+        [{ column: 100, color: "#333" }, { column: 72 }],
+        undefined,
+      ),
     ).toBe(72);
   });
 
@@ -194,7 +198,11 @@ describe("resolveWidth", () => {
 
   it("ignores malformed ruler entries", () => {
     expect(
-      resolveWidth(undefined, ["nonsense", null, { color: "#333" }, 90], undefined),
+      resolveWidth(
+        undefined,
+        ["nonsense", null, { color: "#333" }, 90],
+        undefined,
+      ),
     ).toBe(90);
     expect(resolveWidth(undefined, ["nonsense"], 100)).toBe(100);
   });

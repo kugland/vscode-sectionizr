@@ -5,9 +5,9 @@ import { buildTitle, render } from "./format";
 import {
   assembleSection,
   expandTabs,
+  type LineRange,
   leadingWhitespace,
   mergeRanges,
-  type LineRange,
 } from "./layout";
 import { findSections, nestSections, type SectionNode } from "./sections";
 

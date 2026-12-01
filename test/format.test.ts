@@ -146,14 +146,14 @@ describe("render", () => {
       render({ ...base, format: HTML, title: "x", level: 1 })[0].length,
     ).toBe(79);
     expect(render({ ...base, format: HTML, title: "", level: 0 })).toEqual([
-      "<!--" + "-".repeat(72) + "-->",
+      `<!--${"-".repeat(72)}-->`,
     ]);
   });
 
   it("lets an over-long title overflow rather than truncating it", () => {
     const title = "x".repeat(200);
     const lines = render({ ...base, title, level: 0, uppercaseLevel0: false });
-    expect(lines[1]).toBe("#" + title + "#");
+    expect(lines[1]).toBe(`#${title}#`);
   });
 
   it("keeps every line at the same display width for wide and combining titles", () => {
@@ -170,7 +170,10 @@ describe("render", () => {
         for (const level of [0, 1] as const) {
           const lines = render({ ...base, format, title, level });
           for (const line of lines) {
-            expect(displayWidth(line), `${title} / ${format.prefix} / ${level}`).toBe(79);
+            expect(
+              displayWidth(line),
+              `${title} / ${format.prefix} / ${level}`,
+            ).toBe(79);
           }
         }
       }
