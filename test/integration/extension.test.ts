@@ -418,4 +418,114 @@ describe("sectionizr", () => {
       assert.strictEqual((await bannerLineFor(editor, "my section")).length, 72);
     });
   });
+
+  describe("section folding and symbols", () => {
+    const content = [
+      "#".repeat(79),
+      "#" + " ".repeat(35) + "DATABASE" + " ".repeat(34) + "#",
+      "#".repeat(79),
+      "",
+      "import db",
+      "",
+      "#".repeat(34) + " Queries " + "#".repeat(34),
+      "def q(): pass",
+      "",
+    ].join("\n");
+
+    it("provides a folding region for each section", async () => {
+      const editor = await openPythonDocument(content);
+      const ranges = await vscode.commands.executeCommand<
+        vscode.FoldingRange[]
+      >("vscode.executeFoldingRangeProvider", editor.document.uri);
+
+      const regions = ranges
+        .filter((range) => range.kind === vscode.FoldingRangeKind.Region)
+        .map(({ start, end }) => [start, end]);
+      assert.deepStrictEqual(regions, [
+        [1, 7],
+        [6, 7],
+      ]);
+    });
+
+    it("provides nested document symbols for sections", async () => {
+      const editor = await openPythonDocument(content);
+      const symbols = await vscode.commands.executeCommand<
+        vscode.DocumentSymbol[]
+      >("vscode.executeDocumentSymbolProvider", editor.document.uri);
+
+      const database = symbols.find((symbol) => symbol.name === "DATABASE");
+      assert.ok(database, JSON.stringify(symbols.map((s) => s.name)));
+      assert.strictEqual(database!.selectionRange.start.line, 1);
+      assert.strictEqual(database!.range.end.line, 7);
+      assert.deepStrictEqual(
+        database!.children.map((child) => child.name),
+        ["Queries"],
+      );
+    });
+
+    describe("switches", () => {
+      const global = vscode.ConfigurationTarget.Global;
+
+      async function sectionFolds(uri: vscode.Uri) {
+        const ranges = await vscode.commands.executeCommand<
+          vscode.FoldingRange[]
+        >("vscode.executeFoldingRangeProvider", uri);
+        return ranges.filter(
+          (range) => range.kind === vscode.FoldingRangeKind.Region,
+        );
+      }
+
+      async function sectionSymbols(uri: vscode.Uri) {
+        const symbols =
+          (await vscode.commands.executeCommand<vscode.DocumentSymbol[]>(
+            "vscode.executeDocumentSymbolProvider",
+            uri,
+          )) ?? [];
+        return symbols.filter((symbol) => symbol.name === "DATABASE");
+      }
+
+      afterEach(async () => {
+        for (const setting of ["folding", "outline"]) {
+          await vscode.workspace
+            .getConfiguration("sectionizr")
+            .update(setting, undefined, global);
+          await vscode.workspace
+            .getConfiguration("sectionizr", { languageId: "python" })
+            .update(setting, undefined, global, true);
+        }
+      });
+
+      it("sectionizr.folding turns off folding but not the outline", async () => {
+        await vscode.workspace
+          .getConfiguration("sectionizr")
+          .update("folding", false, global);
+
+        const { document } = await openPythonDocument(content);
+        assert.deepStrictEqual(await sectionFolds(document.uri), []);
+        assert.strictEqual((await sectionSymbols(document.uri)).length, 1);
+      });
+
+      it("sectionizr.outline turns off symbols but not folding", async () => {
+        await vscode.workspace
+          .getConfiguration("sectionizr")
+          .update("outline", false, global);
+
+        const { document } = await openPythonDocument(content);
+        assert.deepStrictEqual(await sectionSymbols(document.uri), []);
+        assert.strictEqual((await sectionFolds(document.uri)).length, 2);
+      });
+
+      it("can be switched off for one language only", async () => {
+        await vscode.workspace
+          .getConfiguration("sectionizr", { languageId: "python" })
+          .update("folding", false, global, true);
+
+        const python = await openPythonDocument(content);
+        assert.deepStrictEqual(await sectionFolds(python.document.uri), []);
+
+        const shell = await openDocument("shellscript", content);
+        assert.strictEqual((await sectionFolds(shell.document.uri)).length, 2);
+      });
+    });
+  });
 });

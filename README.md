@@ -71,6 +71,27 @@ from the first selected line.
 Multiple cursors each produce their own banner, and all of them are applied
 as one undo step — a single `ctrl+z` removes everything the command inserted.
 
+## Folding and outline
+
+Sections are foldable, and they appear in the Outline view, the breadcrumbs,
+and *Go to Symbol in Editor* (`ctrl+shift+o`), with level 1 sections nested
+under the level 0 section they belong to.
+
+A level 0 section runs until the next level 0 banner or plain divider at the
+same indent. A level 1 section runs until the next banner of either level.
+Either one also ends at the first line indented less than its banner (for
+example, at the end of the class a banner sits in), and trailing blank lines
+are left outside the fold.
+
+Banners are recognised by their shape, not their exact width, so banners made
+at a different width, or before a settings change, are still picked up. Folds
+are marked as regions, so *Fold All Regions* and *Unfold All Regions* collapse
+and expand every section at once. Folding does not apply when
+`editor.foldingStrategy` is set to `indentation`.
+
+Turn either feature off with `sectionizr.folding` or `sectionizr.outline`,
+globally or per language, e.g. `"[python]": { "sectionizr.outline": false }`.
+
 ## Settings
 
 | Setting                      | Type    | Default | Description                                                     |
@@ -79,6 +100,8 @@ as one undo step — a single `ctrl+z` removes everything the command inserted.
 | `sectionizr.width`           | integer | `null`  | Target column for banners; overrides rulers when set.           |
 | `sectionizr.uppercaseLevel0` | boolean | `true`  | Uppercase the title in level 0 banners.                         |
 | `sectionizr.blankLines`      | boolean | `true`  | Surround the inserted banner with blank lines.                  |
+| `sectionizr.folding`         | boolean | `true`  | Make sections foldable.                                         |
+| `sectionizr.outline`         | boolean | `true`  | Show sections in the Outline, breadcrumbs, and Go to Symbol.    |
 
 `sectionizr.formats` overrides or adds languages. Each entry needs a
 `prefix`, a `fill` (exactly one narrow character, so not a CJK character,

@@ -9,9 +9,49 @@ import {
   mergeRanges,
   type LineRange,
 } from "./layout";
+import { findSections, nestSections, type SectionNode } from "./sections";
 
 export function activate(context: vscode.ExtensionContext): void {
+  // Formats are user-configurable for any language id, so the providers are
+  // registered for every document and simply return nothing when the
+  // language has no format.
+  const everything: vscode.DocumentSelector = "*";
+  const foldingChanged = new vscode.EventEmitter<void>();
+
+  // VS Code has no change event for document symbols, so the outline is
+  // refreshed by re-registering the provider, which makes it re-query.
+  let symbolProvider = registerSymbolProvider(everything);
+
   context.subscriptions.push(
+    foldingChanged,
+    { dispose: () => symbolProvider.dispose() },
+    vscode.languages.registerFoldingRangeProvider(everything, {
+      onDidChangeFoldingRanges: foldingChanged.event,
+      provideFoldingRanges: (document) =>
+        sectionsOf(document, "folding")
+          .filter((section) => section.end > section.bannerEnd)
+          .map(
+            (section) =>
+              new vscode.FoldingRange(
+                section.titleLine,
+                section.end,
+                vscode.FoldingRangeKind.Region,
+              ),
+          ),
+    }),
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      const parsing =
+        event.affectsConfiguration("sectionizr.formats") ||
+        event.affectsConfiguration("editor.tabSize");
+      if (parsing || event.affectsConfiguration("sectionizr.folding")) {
+        foldingChanged.fire();
+      }
+      if (parsing || event.affectsConfiguration("sectionizr.outline")) {
+        symbolProvider.dispose();
+        symbolProvider = registerSymbolProvider(everything);
+      }
+    }),
+
     vscode.commands.registerCommand("sectionizr.createSection0", () =>
       createSection(0),
     ),
@@ -23,6 +63,78 @@ export function activate(context: vscode.ExtensionContext): void {
 
 export function deactivate(): void {
   // Nothing to clean up; all disposables are owned by the context.
+}
+
+function registerSymbolProvider(
+  selector: vscode.DocumentSelector,
+): vscode.Disposable {
+  return vscode.languages.registerDocumentSymbolProvider(
+    selector,
+    {
+      provideDocumentSymbols: (document) =>
+        nestSections(sectionsOf(document, "outline")).map((node) =>
+          toSymbol(document, node),
+        ),
+    },
+    { label: "Sectionizr" },
+  );
+}
+
+/**
+ * The document's sections, or none if `feature` is switched off for the
+ * document or its language has no comment format.
+ */
+function sectionsOf(
+  document: vscode.TextDocument,
+  feature: "folding" | "outline",
+) {
+  const scope = { uri: document.uri, languageId: document.languageId };
+  if (
+    !vscode.workspace
+      .getConfiguration("sectionizr", scope)
+      .get<boolean>(feature, true)
+  ) {
+    return [];
+  }
+  const format = resolveFormat(
+    document.languageId,
+    vscode.workspace
+      .getConfiguration("sectionizr", scope)
+      .get<Record<string, unknown>>("formats", {}),
+  );
+  if (!format) {
+    return [];
+  }
+  // Providers have no editor, so `editor.tabSize` stands in for the editor's
+  // (possibly auto-detected) tab size. It only matters for tab-indented banners.
+  const tabSize = vscode.workspace
+    .getConfiguration("editor", scope)
+    .get<unknown>("tabSize");
+  const lines: string[] = [];
+  for (let line = 0; line < document.lineCount; line++) {
+    lines.push(document.lineAt(line).text);
+  }
+  return findSections(lines, format, typeof tabSize === "number" ? tabSize : 4);
+}
+
+function toSymbol(
+  document: vscode.TextDocument,
+  node: SectionNode,
+): vscode.DocumentSymbol {
+  const symbol = new vscode.DocumentSymbol(
+    node.title,
+    node.level === 0 ? "section" : "subsection",
+    vscode.SymbolKind.Namespace,
+    new vscode.Range(
+      node.start,
+      0,
+      node.end,
+      document.lineAt(node.end).text.length,
+    ),
+    document.lineAt(node.titleLine).range,
+  );
+  symbol.children = node.children.map((child) => toSymbol(document, child));
+  return symbol;
 }
 
 function tabSizeOf(editor: vscode.TextEditor): number {

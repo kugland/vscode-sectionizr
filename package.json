@@ -17,7 +17,9 @@
     "Other"
   ],
   "main": "./dist/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "commands": [
       {
@@ -93,6 +95,18 @@
           "default": true,
           "scope": "language-overridable",
           "description": "Uppercase the title in level 0 banners."
+        },
+        "sectionizr.folding": {
+          "type": "boolean",
+          "default": true,
+          "scope": "language-overridable",
+          "description": "Make sections foldable."
+        },
+        "sectionizr.outline": {
+          "type": "boolean",
+          "default": true,
+          "scope": "language-overridable",
+          "description": "Show sections in the Outline view, breadcrumbs, and Go to Symbol."
         },
         "sectionizr.blankLines": {
           "type": "boolean",
