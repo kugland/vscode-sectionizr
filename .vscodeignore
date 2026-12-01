@@ -11,6 +11,7 @@ node_modules/**
 .gitignore
 esbuild.js
 tsconfig.json
+biome.json
 vitest.config.ts
 **/*.map
 **/*.ts

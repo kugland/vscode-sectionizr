@@ -127,9 +127,12 @@
     "test:integration": "npm run compile && npm run compile-tests && vscode-test",
     "package": "vsce package",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "biome check",
+    "lint:fix": "biome check --write",
     "publish:ovsx": "ovsx publish"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
     "@types/mocha": "^10.0.6",
     "@types/node": "^22.20.7",
     "@types/vscode": "^1.85.0",

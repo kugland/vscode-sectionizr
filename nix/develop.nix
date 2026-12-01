@@ -51,9 +51,9 @@
           command = "npm run test:integration";
         }
         {
-          help = "Typecheck the sources";
+          help = "Typecheck the sources and check them with Biome";
           name = "lint";
-          command = "npx --no-install tsc -p tsconfig.json --noEmit";
+          command = "npm run typecheck && npm run lint";
         }
         {
           help = "Package the extension as a .vsix";

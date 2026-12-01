@@ -32,6 +32,8 @@ jobs:
 
       - run: npm run typecheck
 
+      - run: npm run lint
+
       # The integration suite is not run here: its single-undo test needs real
       # window focus, which a headless runner under bare Xvfb doesn't provide.
       - name: Run unit tests
