@@ -451,9 +451,51 @@ describe("sectionizr", () => {
         .filter((range) => range.kind === vscode.FoldingRangeKind.Region)
         .map(({ start, end }) => [start, end]);
       assert.deepStrictEqual(regions, [
-        [1, 7],
+        [0, 7],
         [6, 7],
       ]);
+    });
+
+    it("folds a level 0 section alongside a language's comment folds", async () => {
+      // Language servers such as rust-analyzer fold runs of line comments,
+      // which covers the three lines of a level 0 banner.
+      const fake = vscode.languages.registerFoldingRangeProvider("rust", {
+        provideFoldingRanges: () => [
+          new vscode.FoldingRange(0, 2, vscode.FoldingRangeKind.Comment),
+        ],
+      });
+      try {
+        const { document } = await openDocument(
+          "rust",
+          [
+            "/".repeat(79),
+            `//${" ".repeat(35)}HELLO${" ".repeat(35)}//`,
+            "/".repeat(79),
+            "",
+            "fn main() {",
+            "    let x = 1;",
+            "}",
+            "",
+          ].join("\n"),
+        );
+        // The section fold and the comment fold start on the same line, and
+        // VS Code keeps only one. Sectionizr re-registers its provider after
+        // the editor changes so that it outranks the comment fold.
+        let all: unknown[] = [];
+        for (let attempt = 0; attempt < 20; attempt++) {
+          const ranges = await vscode.commands.executeCommand<
+            vscode.FoldingRange[]
+          >("vscode.executeFoldingRangeProvider", document.uri);
+          all = ranges.map(({ start, end, kind }) => [start, end, kind]);
+          if (ranges.some((range) => range.start === 0 && range.end === 6)) {
+            return;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        }
+        assert.fail(`no section fold over lines 0-6: ${JSON.stringify(all)}`);
+      } finally {
+        fake.dispose();
+      }
     });
 
     it("provides nested document symbols for sections", async () => {

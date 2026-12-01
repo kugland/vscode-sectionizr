@@ -22,23 +22,48 @@ export function activate(context: vscode.ExtensionContext): void {
   // refreshed by re-registering the provider, which makes it re-query.
   let symbolProvider = registerSymbolProvider(everything);
 
+  // A section folds from the banner's first line. Language servers often fold
+  // the banner's comment lines from that same line (rust-analyzer does), and
+  // VS Code keeps only one fold per start line: the one from the provider it
+  // ranks first. It ranks language-specific selectors above "*", then newer
+  // registrations above older ones, so the provider is registered per
+  // language and re-registered after other extensions come up, to rank first.
+  let foldingProvider: vscode.Disposable | undefined;
+  let activeExtensions = -1;
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  const refreshFolding = async () => {
+    activeExtensions = countActiveExtensions();
+    const languages = await vscode.languages.getLanguages();
+    foldingProvider?.dispose();
+    foldingProvider = registerFoldingProvider(languages, foldingChanged.event);
+  };
+  const scheduleFoldingRefresh = (onlyIfExtensionsChanged: boolean) => {
+    if (
+      onlyIfExtensionsChanged &&
+      countActiveExtensions() === activeExtensions
+    ) {
+      return;
+    }
+    clearTimeout(pending);
+    pending = setTimeout(() => void refreshFolding(), 300);
+  };
+  void refreshFolding();
+
   context.subscriptions.push(
     foldingChanged,
     { dispose: () => symbolProvider.dispose() },
-    vscode.languages.registerFoldingRangeProvider(everything, {
-      onDidChangeFoldingRanges: foldingChanged.event,
-      provideFoldingRanges: (document) =>
-        sectionsOf(document, "folding")
-          .filter((section) => section.end > section.bannerEnd)
-          .map(
-            (section) =>
-              new vscode.FoldingRange(
-                section.titleLine,
-                section.end,
-                vscode.FoldingRangeKind.Region,
-              ),
-          ),
-    }),
+    {
+      dispose: () => {
+        clearTimeout(pending);
+        foldingProvider?.dispose();
+      },
+    },
+    // A language server typically registers its providers when its document
+    // is shown, and starts publishing diagnostics soon after it registers.
+    vscode.window.onDidChangeActiveTextEditor(() =>
+      scheduleFoldingRefresh(false),
+    ),
+    vscode.languages.onDidChangeDiagnostics(() => scheduleFoldingRefresh(true)),
     vscode.workspace.onDidChangeConfiguration((event) => {
       const parsing =
         event.affectsConfiguration("sectionizr.formats") ||
@@ -63,6 +88,36 @@ export function activate(context: vscode.ExtensionContext): void {
 
 export function deactivate(): void {
   // Nothing to clean up; all disposables are owned by the context.
+}
+
+function countActiveExtensions(): number {
+  return vscode.extensions.all.filter((extension) => extension.isActive).length;
+}
+
+function registerFoldingProvider(
+  languages: string[],
+  onDidChangeFoldingRanges: vscode.Event<void>,
+): vscode.Disposable {
+  // An exact language match scores as high as a language server's own
+  // selector; "*" still covers languages registered after this call.
+  const selector: vscode.DocumentSelector = [
+    ...languages.map((language) => ({ language })),
+    "*",
+  ];
+  return vscode.languages.registerFoldingRangeProvider(selector, {
+    onDidChangeFoldingRanges,
+    provideFoldingRanges: (document) =>
+      sectionsOf(document, "folding")
+        .filter((section) => section.end > section.bannerEnd)
+        .map(
+          (section) =>
+            new vscode.FoldingRange(
+              section.start,
+              section.end,
+              vscode.FoldingRangeKind.Region,
+            ),
+        ),
+  });
 }
 
 function registerSymbolProvider(
